@@ -1,4 +1,4 @@
-import AspectController from '../src/modules/AspectController';
+import AspectController from '../src/modules/AspectController.js';
 import {beforeEach, describe, expect, jest, test} from '@jest/globals';
 
 
@@ -21,12 +21,13 @@ describe('AspectController', () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await aspectController.getAspectList('warrior');
+		const result = await aspectController.getAspectList('warrior');
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			'http://test-api.com/aspects/warrior'
 		);
+		expect(result).toEqual(mockResponse);
 	});
 	
 	test('getAspectList should handle errors correctly', async () => {

@@ -1,4 +1,5 @@
 import QuestController from '../src/modules/QuestController.js';
+import WynnApiError from '../src/modules/WynnApiError.js';
 import {beforeEach, describe, expect, jest, test} from '@jest/globals';
 
 
@@ -45,4 +46,18 @@ describe('QuestController', () => {
 			'http://test-api.com/map/quests'
 		);
 	});
-}); 
+
+	test.each([null, undefined, {}, { quests: '42' }])('getQuestCount rejects the response %p', async (response) => {
+		mockApiCaller.request.mockResolvedValue(response);
+
+		const error = await questController.getQuestCount().catch(e => e);
+
+		expect(error).toBeInstanceOf(WynnApiError);
+		expect(error).toMatchObject({
+			message: 'Invalid quest count response',
+			url: '/map/quests',
+			status: null,
+			body: response ?? null
+		});
+	});
+});

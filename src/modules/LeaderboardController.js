@@ -6,7 +6,7 @@ export default class LeaderboardController extends BaseController {
 	 * Get leaderboard data.
 	 * @param category {string} Category of leaderboard (see getLeaderboardCategories)
 	 * @param resultLimit {number} Number of results to return (default 100, max 1000)
-	 * @returns {Promise<Object>} The leaderboard data
+	 * @returns {Promise<Object>} The leaderboard entries, as an object keyed by rank
 	 */
 	async getLeaderboard(category, resultLimit = 100) {
 		if (!Number.isInteger(resultLimit) || resultLimit < 1 || resultLimit > 1000) {

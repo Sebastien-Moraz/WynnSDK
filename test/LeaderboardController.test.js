@@ -1,4 +1,4 @@
-import LeaderboardController from "../src/modules/LeaderboardController";
+import LeaderboardController from "../src/modules/LeaderboardController.js";
 import {beforeEach, describe, expect, jest, test} from '@jest/globals';
 
 
@@ -22,12 +22,13 @@ describe("LeaderboardController", () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await leaderboardController.getLeaderboard("category");
+		const result = await leaderboardController.getLeaderboard("category");
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			"http://test-api.com/leaderboards/category?resultLimit=100"
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test("getLeaderboard should call API with category and resultLimit", async () => {
@@ -36,12 +37,13 @@ describe("LeaderboardController", () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await leaderboardController.getLeaderboard("category", 1000);
+		const result = await leaderboardController.getLeaderboard("category", 1000);
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			"http://test-api.com/leaderboards/category?resultLimit=1000"
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test("getLeaderboard should handle errors correctly", async () => {
@@ -66,12 +68,13 @@ describe("LeaderboardController", () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await leaderboardController.getLeaderboardCategories();
+		const result = await leaderboardController.getLeaderboardCategories();
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			"http://test-api.com/leaderboards/types"
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test("getLeaderboardCategories should handle errors correctly", async () => {

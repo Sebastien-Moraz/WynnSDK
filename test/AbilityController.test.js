@@ -21,12 +21,13 @@ describe('AbilityController', () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await abilityController.getAbilityTree('warrior');
+		const result = await abilityController.getAbilityTree('warrior');
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			'http://test-api.com/ability/tree/warrior'
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test('getAbilityMap should call API correctly', async () => {
@@ -35,12 +36,13 @@ describe('AbilityController', () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await abilityController.getAbilityMap('warrior');
+		const result = await abilityController.getAbilityMap('warrior');
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			'http://test-api.com/ability/map/warrior'
 		);
+		expect(result).toEqual(mockResponse);
 	});
 	
 	test('getAbilityTree should handle errors correctly', async () => {

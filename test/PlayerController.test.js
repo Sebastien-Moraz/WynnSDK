@@ -1,4 +1,5 @@
 import PlayerController from '../src/modules/PlayerController.js';
+import WynnApiError from '../src/modules/WynnApiError.js';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 
@@ -21,12 +22,13 @@ describe('PlayerController', () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await playerController.getPlayer('testPlayer');
+		const result = await playerController.getPlayer('testPlayer');
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			'http://test-api.com/player/testPlayer'
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test('getPlayerFullStats should call API correctly', async () => {
@@ -35,12 +37,13 @@ describe('PlayerController', () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await playerController.getPlayerFullStats('testPlayer');
+		const result = await playerController.getPlayerFullStats('testPlayer');
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			'http://test-api.com/player/testPlayer?fullResult'
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test('getPlayerCharacters should call API correctly', async () => {
@@ -49,12 +52,13 @@ describe('PlayerController', () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await playerController.getPlayerCharacters('testPlayer');
+		const result = await playerController.getPlayerCharacters('testPlayer');
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			'http://test-api.com/player/testPlayer/characters'
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test('getPlayerCharacter should call API correctly', async () => {
@@ -63,12 +67,13 @@ describe('PlayerController', () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await playerController.getPlayerCharacter('testPlayer', 'testUUID');
+		const result = await playerController.getPlayerCharacter('testPlayer', 'testUUID');
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			'http://test-api.com/player/testPlayer/characters/testUUID'
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test('getPlayerCharacterAbilities should call API correctly', async () => {
@@ -77,12 +82,13 @@ describe('PlayerController', () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await playerController.getPlayerCharacterAbilities('testPlayer', 'testUUID');
+		const result = await playerController.getPlayerCharacterAbilities('testPlayer', 'testUUID');
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			'http://test-api.com/player/testPlayer/characters/testUUID/abilities'
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test('getWhoami should call API correctly', async () => {
@@ -91,27 +97,29 @@ describe('PlayerController', () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await playerController.getWhoami();
+		const result = await playerController.getWhoami();
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			'http://test-api.com/player/whoami',
-			{ cacheTime: 5 }
+			{ method: 'POST' }
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test('getPlayersOnline should call API correctly', async () => {
 		// GIVEN
-		const mockResponse = { data: 'test data' };
+		const mockResponse = { total: 1, players: { 'uuid-1': 'testPlayer' } };
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await playerController.getPlayersOnline('username', 'EU1');
+		const result = await playerController.getPlayersOnline('username', 'EU1');
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			'http://test-api.com/player?identifier=username&server=EU1'
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test('getPlayersOnline should use default identifier if none provided', async () => {
@@ -120,12 +128,13 @@ describe('PlayerController', () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await playerController.getPlayersOnline();
+		const result = await playerController.getPlayersOnline();
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			'http://test-api.com/player?identifier=username'
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test('getPlayerLocations should call API correctly', async () => {
@@ -134,13 +143,14 @@ describe('PlayerController', () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await playerController.getPlayerLocations();
+		const result = await playerController.getPlayerLocations();
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			'http://test-api.com/map/locations/player',
 			{ cacheTime: 15 }
 		);
+		expect(result).toEqual(mockResponse);
 	});
 
 	test('getPlayer should handle errors correctly', async () => {
@@ -168,9 +178,9 @@ describe('PlayerController', () => {
 			]);
 			jest.spyOn(playerController, 'getPlayersOnline').mockResolvedValue({
 				players: {
-					'uuid-1': true,
-					'uuid-3': true,
-					'uuid-4': true
+					'uuid-1': 'testPlayer',
+					'uuid-3': 'hunter',
+					'uuid-4': 'idle'
 				}
 			});
 			jest.spyOn(playerController, 'getPlayerFullStats').mockImplementation(async (uuid) => {
@@ -256,5 +266,105 @@ describe('PlayerController', () => {
 		const hunters = await playerController.getHuntersInSameServer('p');
 		expect(hunters[0].character).toEqual({ gamemode: ['hunted'] });
 		expect(fullStats).toEqual({ activeCharacter: 'char-3' });
+	});
+
+	test('getPlayersOnline rejects an empty server but ignores a null one', async () => {
+		mockApiCaller.request.mockResolvedValue({});
+		await expect(playerController.getPlayersOnline('uuid', '')).rejects.toThrow(TypeError);
+		expect(mockApiCaller.request).not.toHaveBeenCalled();
+
+		await playerController.getPlayersOnline('uuid', null);
+		expect(mockApiCaller.request).toHaveBeenCalledWith('http://test-api.com/player?identifier=uuid');
+	});
+
+	describe('getHuntersInSameServer requests and errors', () => {
+		const hunted = { gamemode: ['hunted'] };
+		const fullStats = { activeCharacter: 'c', characters: { c: hunted } };
+
+		const setup = (uuids = ['a', 'b']) => {
+			jest.spyOn(playerController, 'getPlayerLocations').mockResolvedValue([
+				{ name: 'TestPlayer', uuid: 'uuid-1', server: 'WC1' }
+			]);
+			jest.spyOn(playerController, 'getPlayersOnline').mockResolvedValue({
+				players: Object.fromEntries(uuids.map(uuid => [uuid, uuid]))
+			});
+			jest.spyOn(playerController, 'getPlayerCharacter').mockResolvedValue(hunted);
+			return jest.spyOn(playerController, 'getPlayerFullStats').mockResolvedValue(fullStats);
+		};
+
+		test('uses the character included in the full stats', async () => {
+			setup(['a']);
+			const hunters = await playerController.getHuntersInSameServer('TestPlayer');
+			expect(hunters).toEqual([{ ...fullStats, character: hunted }]);
+			expect(playerController.getPlayerCharacter).not.toHaveBeenCalled();
+		});
+
+		test('fetches the character when the full stats do not include it', async () => {
+			setup(['a']).mockResolvedValue({ activeCharacter: 'c', characters: {} });
+			const hunters = await playerController.getHuntersInSameServer('TestPlayer');
+			expect(hunters).toHaveLength(1);
+			expect(playerController.getPlayerCharacter).toHaveBeenCalledWith('a', 'c');
+		});
+
+		test('matches the username case-insensitively', async () => {
+			setup(['a']);
+			await expect(playerController.getHuntersInSameServer('testplayer')).resolves.toHaveLength(1);
+		});
+
+		test('throws when the player is not on a server', async () => {
+			jest.spyOn(playerController, 'getPlayerLocations').mockResolvedValue([{ name: 'p', uuid: 'u' }]);
+			await expect(playerController.getHuntersInSameServer('p')).rejects.toThrow('Player not found on a server');
+		});
+
+		test.each([404, 403])('skips a player whose request fails with %i', async (status) => {
+			setup().mockImplementation(async (uuid) => {
+				if (uuid === 'a') throw new WynnApiError('nope', { status });
+				return fullStats;
+			});
+			await expect(playerController.getHuntersInSameServer('TestPlayer')).resolves.toHaveLength(1);
+		});
+
+		test.each([
+			['401', new WynnApiError('unauthorized', { status: 401 })],
+			['429', new WynnApiError('rate limited', { status: 429 })],
+			['network', new WynnApiError('Network error')],
+			['unexpected', new Error('boom')]
+		])('rethrows %s errors', async (_name, error) => {
+			setup().mockRejectedValue(error);
+			await expect(playerController.getHuntersInSameServer('TestPlayer')).rejects.toBe(error);
+		});
+
+		test('stops starting requests after a fatal error', async () => {
+			const spy = setup(['a', 'b', 'c']).mockRejectedValue(new Error('boom'));
+			await expect(playerController.getHuntersInSameServer('TestPlayer', { concurrency: 1 })).rejects.toThrow('boom');
+			expect(spy).toHaveBeenCalledTimes(1);
+		});
+
+		test.each([[undefined, 5], [2, 2]])('limits concurrency (%s)', async (concurrency, expected) => {
+			let active = 0;
+			let max = 0;
+			const spy = setup(Array.from({ length: 12 }, (_, i) => `u${i}`)).mockImplementation(async () => {
+				max = Math.max(max, ++active);
+				await new Promise(resolve => setImmediate(resolve));
+				active--;
+				return fullStats;
+			});
+			const hunters = await playerController.getHuntersInSameServer('TestPlayer', { concurrency });
+			expect(hunters).toHaveLength(12);
+			expect(spy).toHaveBeenCalledTimes(12);
+			expect(max).toBe(expected);
+		});
+
+		test.each(['', '   ', undefined, null])('rejects usernameOrUUID %p before any request', async (value) => {
+			setup();
+			await expect(playerController.getHuntersInSameServer(value)).rejects.toThrow(TypeError);
+			expect(playerController.getPlayerLocations).not.toHaveBeenCalled();
+		});
+
+		test.each([0, -1, 1.5, '2', NaN])('rejects concurrency %p', async (concurrency) => {
+			setup();
+			await expect(playerController.getHuntersInSameServer('TestPlayer', { concurrency })).rejects.toThrow(TypeError);
+			expect(playerController.getPlayerLocations).not.toHaveBeenCalled();
+		});
 	});
 });

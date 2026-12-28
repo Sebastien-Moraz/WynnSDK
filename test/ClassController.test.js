@@ -21,12 +21,13 @@ describe("ClassController", () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await classController.getClassList();
+		const result = await classController.getClassList();
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			"http://test-api.com/classes"
 		);
+		expect(result).toEqual(mockResponse);
 	});
 	
 	test("getClass should call API correctly", async () => {
@@ -35,12 +36,13 @@ describe("ClassController", () => {
 		mockApiCaller.request.mockResolvedValue(mockResponse);
 
 		// WHEN
-		await classController.getClass("warrior");
+		const result = await classController.getClass("warrior");
 
 		// THEN
 		expect(mockApiCaller.request).toHaveBeenCalledWith(
 			"http://test-api.com/classes/warrior"
 		);
+		expect(result).toEqual(mockResponse);
 	});
 	
 	test("getClassList should handle errors correctly", async () => {
