@@ -8,24 +8,30 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
 jobs:
-  publish-npm:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
-      contents: write   # push the version tag
-      id-token: write   # npm provenance / trusted publishing (OIDC)
+      contents: read
+    strategy:
+      matrix:
+        node-version: ['22', '24']
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
+          node-version: ${{ matrix.node-version }}
           cache: npm
 
       - name: Install dependencies
@@ -37,10 +43,39 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      - name: Check package contents
+        run: npm pack --dry-run
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing (OIDC) and provenance
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      # "true" when the version was already on npm before this run
+      published: ${{ steps.check_npm.outputs.published }}
+
+    # No dependency install here: dev dependencies must never run with release credentials.
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # No registry-url: it would write a token-based .npmrc, and publishing relies on OIDC only.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
       - name: Get version
         id: version
         run: |
-          VERSION=$(node -p "require('./package.json').version")
+          VERSION=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; console.log(JSON.parse(readFileSync('package.json', 'utf8')).version)")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Check if version exists on npm
@@ -48,26 +83,46 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          EXISTS=$(npm view "wynnsdk@$VERSION" version 2>/dev/null || echo "no")
-          if [ "$EXISTS" = "$VERSION" ]; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
+          ERRORS="$RUNNER_TEMP/npm-view.log"
+          if FOUND=$(npm view "wynnsdk@$VERSION" version 2>"$ERRORS"); then
+            if [ "$FOUND" != "$VERSION" ]; then
+              echo "::error::Unexpected npm view output: '$FOUND'"
+              exit 1
+            fi
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          elif grep -Eq '^npm (error|ERR!) code E404$' "$ERRORS"; then
+            echo "published=false" >> "$GITHUB_OUTPUT"
           else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+            cat "$ERRORS" >&2
+            exit 1
           fi
 
       - name: Publish to npm
-        if: steps.check_npm.outputs.exists == 'false'
+        if: steps.check_npm.outputs.published == 'false'
         run: npm publish --provenance --access public
-        env:
-          # Not needed anymore once Trusted Publishing is configured on npmjs.com
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Create Git Tag
-        if: steps.check_npm.outputs.exists == 'false'
+  # Separate from publishing so that a re-run can still create a missing tag.
+  tag:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # push the version tag
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create Git tag if missing
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.publish.outputs.version }}
         run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          EXISTING=$(git ls-remote --tags origin "refs/tags/v$VERSION")
+          if [ -n "$EXISTING" ]; then
+            echo "Tag v$VERSION already exists."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
           git tag -a "v$VERSION" -m "Version $VERSION"
-          git push origin "v$VERSION"
+          git push origin "refs/tags/v$VERSION"

@@ -16,4 +16,11 @@ src/test.js
 
 # OS
 .DS_Store
-Thumbs.db 
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+
+# Packaging
+*.tgz
