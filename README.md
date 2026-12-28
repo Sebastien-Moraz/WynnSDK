@@ -5,7 +5,7 @@
 [![NPM Downloads](https://img.shields.io/npm/dt/wynnsdk.svg)](https://www.npmjs.com/package/wynnsdk)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Unofficial SDK for the [Wynncraft API v3](https://docs.wynncraft.com/) with built-in caching and rate limiting (Fruma update supported).
+Unofficial SDK for the [Wynncraft API v3](https://docs.wynncraft.com/) (v3.7.3) with built-in caching and rate limiting (Fruma update supported).
 
 ## Installation
 
@@ -18,9 +18,10 @@ Requires **Node.js 22 or newer**. ESM only.
 ## Features
 
 - 🚀 Easy-to-use wrapper for the Wynncraft API
-- 💾 Built-in cache based on the API `Cache-Control` headers
+- 🗺️ Players, guilds, items, recipes, map data, news / publisher articles and OAuth2
+- 💾 Built-in cache, driven by the API `Cache-Control` headers
 - 🚦 Automatic rate limiting (per bucket) and retry on HTTP 429
-- 🛡️ All parameters are URL-encoded and validated
+- 🛡️ URL parameters are encoded and validated; the API token is kept private
 - 🧩 TypeScript definitions included
 - ⚡ Promise-based async/await support, no runtime dependencies
 
@@ -64,14 +65,14 @@ try {
 
 ## Caching & rate limits
 
-- Cache duration is determined automatically from the `Cache-Control` / `Age` headers of each response.
+- Cache duration follows the `Cache-Control` / `Age` headers of each response, except `getPlayerLocations()` (15 s) and `getWhoami()` (uncached).
 - Requests are throttled locally per API bucket (50 req/min without token, 120 with a token) and synchronised with the `ratelimit-*` headers.
-- On HTTP 429, the SDK waits for `Retry-After` and retries (up to `maxRetries`, default 3).
+- On HTTP 429, the SDK waits for `Retry-After` and retries (up to `maxRetries`, default 3). If the retry delay exceeds `maxRetryDelay` (default 120000 ms), it throws the 429 `WynnApiError` immediately instead of waiting and retrying.
 - Each `WynnSDK` instance has its own token, cache and rate limiter.
 
 ## Documentation
 
-See [documentation.md](documentation.md) for the full list of methods and options.
+See [documentation.md](documentation.md) for the full list of methods and constructor options (`timeout`, `maxRetries`, `clone`, `fetch`, …).
 
 ## Contributing
 
