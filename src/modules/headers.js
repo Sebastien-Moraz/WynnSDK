@@ -4,12 +4,13 @@
  * @returns {number|null}
  */
 export function parseRetryAfter(value) {
-	if (!value) return null;
-	const seconds = Number(value);
-	if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
-	const date = Date.parse(value);
-	if (Number.isFinite(date)) return Math.max(0, date - Date.now());
-	return null;
+	const text = String(value ?? '').trim();
+	if (text === '') return null;
+	if (/^\d+(\.\d+)?$/.test(text)) return Number(text) * 1000;
+	// Date.parse accepts strings such as "-5": only let real dates through.
+	if (/^[+-]|^[\d.]+$/.test(text)) return null;
+	const date = Date.parse(text);
+	return Number.isFinite(date) ? Math.max(0, date - Date.now()) : null;
 }
 
 /**
@@ -31,6 +32,6 @@ export function parseMaxAge(value) {
  */
 export function cacheTtlFromHeaders(headers) {
 	const maxAge = parseMaxAge(headers?.get('cache-control'));
-	const age = parseInt(headers?.get('age'), 10);
-	return Number.isFinite(age) ? maxAge - age : maxAge;
+	const age = String(headers?.get('age') ?? '').trim();
+	return /^\d+$/.test(age) ? maxAge - Number(age) : maxAge;
 }
